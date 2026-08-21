@@ -1,0 +1,18 @@
+package com.strikezone.fps;
+
+import android.opengl.GLES20;
+import android.opengl.Matrix;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.ArrayList;
+
+final class CubeRenderer {
+ private int program,aPos,aNormal,uMvp,uModel,uColor;private FloatBuffer mesh;private int count;
+ void create(){buildCube();String vs="uniform mat4 uMvp;uniform mat4 uModel;attribute vec3 aPos;attribute vec3 aNormal;uniform vec4 uColor;varying vec4 color;void main(){vec3 n=normalize(mat3(uModel)*aNormal);float d=.30+.70*max(dot(n,normalize(vec3(-.45,.85,.35))),0.);float rim=.12*max(dot(n,normalize(vec3(.6,.3,-.7))),0.);color=vec4(uColor.rgb*(d+rim),uColor.a);gl_Position=uMvp*vec4(aPos,1.);}";String fs="precision mediump float;varying vec4 color;void main(){gl_FragColor=color;}";program=program(vs,fs);aPos=GLES20.glGetAttribLocation(program,"aPos");aNormal=GLES20.glGetAttribLocation(program,"aNormal");uMvp=GLES20.glGetUniformLocation(program,"uMvp");uModel=GLES20.glGetUniformLocation(program,"uModel");uColor=GLES20.glGetUniformLocation(program,"uColor");}
+ void draw(float[] vp,float x,float y,float z,float sx,float sy,float sz,float rx,float ry,float rz,float r,float g,float b,float a){float[] model=new float[16],mvp=new float[16];Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.rotateM(model,0,ry,0,1,0);Matrix.rotateM(model,0,rx,1,0,0);Matrix.rotateM(model,0,rz,0,0,1);Matrix.scaleM(model,0,sx,sy,sz);Matrix.multiplyMM(mvp,0,vp,0,model,0);GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(uMvp,1,false,mvp,0);GLES20.glUniformMatrix4fv(uModel,1,false,model,0);GLES20.glUniform4f(uColor,r,g,b,a);mesh.position(0);GLES20.glVertexAttribPointer(aPos,3,GLES20.GL_FLOAT,false,24,mesh);mesh.position(3);GLES20.glVertexAttribPointer(aNormal,3,GLES20.GL_FLOAT,false,24,mesh);GLES20.glEnableVertexAttribArray(aPos);GLES20.glEnableVertexAttribArray(aNormal);GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,count);GLES20.glDisableVertexAttribArray(aPos);GLES20.glDisableVertexAttribArray(aNormal);}
+ private void buildCube(){ArrayList<Float> v=new ArrayList<>();face(v,0,0,1, new float[]{-.5f,-.5f,.5f,.5f,-.5f,.5f,.5f,.5f,.5f,-.5f,.5f,.5f});face(v,0,0,-1,new float[]{.5f,-.5f,-.5f,-.5f,-.5f,-.5f,-.5f,.5f,-.5f,.5f,.5f,-.5f});face(v,1,0,0,new float[]{.5f,-.5f,.5f,.5f,-.5f,-.5f,.5f,.5f,-.5f,.5f,.5f,.5f});face(v,-1,0,0,new float[]{-.5f,-.5f,-.5f,-.5f,-.5f,.5f,-.5f,.5f,.5f,-.5f,.5f,-.5f});face(v,0,1,0,new float[]{-.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,-.5f,-.5f,.5f,-.5f});face(v,0,-1,0,new float[]{-.5f,-.5f,-.5f,.5f,-.5f,-.5f,.5f,-.5f,.5f,-.5f,-.5f,.5f});float[] a=new float[v.size()];for(int i=0;i<a.length;i++)a[i]=v.get(i);mesh=ByteBuffer.allocateDirect(a.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();mesh.put(a).position(0);count=a.length/6;}
+ private void face(ArrayList<Float> v,float nx,float ny,float nz,float[] q){int[] id={0,1,2,0,2,3};for(int i:id){int k=i*3;v.add(q[k]);v.add(q[k+1]);v.add(q[k+2]);v.add(nx);v.add(ny);v.add(nz);}}
+ private static int shader(int type,String src){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);int[] ok=new int[1];GLES20.glGetShaderiv(s,GLES20.GL_COMPILE_STATUS,ok,0);if(ok[0]==0)throw new RuntimeException(GLES20.glGetShaderInfoLog(s));return s;}
+ private static int program(String vs,String fs){int p=GLES20.glCreateProgram(),v=shader(GLES20.GL_VERTEX_SHADER,vs),f=shader(GLES20.GL_FRAGMENT_SHADER,fs);GLES20.glAttachShader(p,v);GLES20.glAttachShader(p,f);GLES20.glLinkProgram(p);int[] ok=new int[1];GLES20.glGetProgramiv(p,GLES20.GL_LINK_STATUS,ok,0);if(ok[0]==0)throw new RuntimeException(GLES20.glGetProgramInfoLog(p));GLES20.glDeleteShader(v);GLES20.glDeleteShader(f);return p;}
+}
